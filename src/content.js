@@ -1,7 +1,7 @@
 // All copy lives here, taken from the Nandi 21Tech company profile.
 // Edit this file; no component changes needed.
 
-// The wordmark is BRAND.left + fox head + BRAND.right.
+// The wordmark is BRAND.left + ox head + BRAND.right.
 export const BRAND = { left: 'Nandi', right: '21Tech', legal: 'Nandi 21Tech', location: 'India' }
 
 // Fill these in to show them in the footer. Empty values are left off the page.
@@ -125,7 +125,7 @@ export const PROCESS = {
     ['Deployment', 'Deploy and configure the solution.'],
     ['Maintenance', 'Improve, monitor and maintain the system.'],
   ],
-  // What the fox says while dragging each step, and once it is standing on it.
+  // What the ox says while dragging each step, and once it is standing on it.
   jokes: [
     ['So, what do we need?', 'To reach those grapes. Got it.'],
     ['This looked lighter on paper.', 'Solid plan!'],

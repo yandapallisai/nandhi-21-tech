@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { BRAND } from './content.js'
 
-// The brand name set as wide as its container, with a round gap for the fox head.
+// The brand name set as wide as its container, with a round gap for the ox head.
 export default function Wordmark({ as: Tag = 'div', children }) {
   const ref = useRef(null)
 

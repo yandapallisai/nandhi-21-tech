@@ -1,12 +1,12 @@
 import { useRef } from 'react'
 import { NAV } from './content.js'
-import Fox from './Fox.jsx'
+import Ox from './Ox.jsx'
 import { clamp01, useScroll } from './useScroll.js'
 
 const SMALL = 44
 const TOP = 10
 
-// The bar starts under the big wordmark and sticks to the top. The fox head starts inside the
+// The bar starts under the big wordmark and sticks to the top. The ox head starts inside the
 // wordmark and shrinks into the middle of the bar.
 export default function Header() {
   const bar = useRef(null)
@@ -57,7 +57,7 @@ export default function Header() {
         </div>
         <a href="#contact">Let’s talk</a>
       </nav>
-      <a className="head" ref={head} href="#top" aria-label="Back to top"><Fox /></a>
+      <a className="head" ref={head} href="#top" aria-label="Back to top"><Ox /></a>
     </header>
   )
 }

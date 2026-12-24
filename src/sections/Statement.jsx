@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { STATEMENT } from '../content.js'
+import { afterPaint } from '../afterPaint.js'
 import { clamp01, useScroll } from '../useScroll.js'
 
 const COLS = 6
@@ -12,10 +13,11 @@ const CELL = 12
 // The sheet becomes a CSS mask and scrolling steps through it.
 function dissolveSheet() {
   const [w, h] = GRID
-  const canvas = document.createElement('canvas')
-  canvas.width = COLS * w * CELL
-  canvas.height = ROWS * h * CELL
-  const ctx = canvas.getContext('2d')
+  // One pixel per square, enlarged at the end: far quicker than drawing the squares full size.
+  const small = document.createElement('canvas')
+  small.width = COLS * w
+  small.height = ROWS * h
+  const ctx = small.getContext('2d', { willReadFrequently: true })
   ctx.fillStyle = '#fff'
   const noise = (x, y) => {
     const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453
@@ -30,9 +32,15 @@ function dissolveSheet() {
         const alpha = clamp01((rise - (1 - y / h) - rough) / 0.1)
         if (!alpha) continue
         ctx.globalAlpha = Math.ceil(alpha * 4) / 4
-        ctx.fillRect(((f % COLS) * w + x) * CELL, (Math.floor(f / COLS) * h + y) * CELL, CELL, CELL)
+        ctx.fillRect((f % COLS) * w + x, Math.floor(f / COLS) * h + y, 1, 1)
       }
   }
+  const canvas = document.createElement('canvas')
+  canvas.width = small.width * CELL
+  canvas.height = small.height * CELL
+  const large = canvas.getContext('2d', { willReadFrequently: true })
+  large.imageSmoothingEnabled = false
+  large.drawImage(small, 0, 0, canvas.width, canvas.height)
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(URL.createObjectURL(blob)) : reject(new Error('no mask'))), 'image/png'))
 }
@@ -69,12 +77,13 @@ export default function Statement() {
   useEffect(() => {
     let url
     let gone = false
-    dissolveSheet().then((sheet) => {
+    const callOff = afterPaint(() => dissolveSheet().then((sheet) => {
       if (gone) return URL.revokeObjectURL(sheet)
       url = sheet
       clean.current.style.maskImage = `url("${sheet}")`
-    }).catch(() => { if (!gone) clean.current.style.maskImage = 'none' })
+    }).catch(() => { if (!gone) clean.current.style.maskImage = 'none' }))
     return () => {
+      callOff()
       gone = true
       if (url) URL.revokeObjectURL(url)
     }

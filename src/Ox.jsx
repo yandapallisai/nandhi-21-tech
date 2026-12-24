@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
-import FoxHead from './FoxHead.jsx'
+import OxHead from './OxHead.jsx'
 import { PALETTE as P } from './palette.js'
 
-// The fox head on its purple disc. The face turns toward the pointer.
-export default function Fox() {
+// The ox head on its purple disc. The face turns toward the pointer.
+export default function Ox() {
   const ref = useRef(null)
 
   useEffect(() => {
@@ -28,10 +28,10 @@ export default function Fox() {
   }, [])
 
   return (
-    <svg ref={ref} className="fox" viewBox="0 0 100 100" aria-hidden="true">
+    <svg ref={ref} className="ox" viewBox="0 0 100 100" aria-hidden="true">
       <circle cx="50" cy="50" r="50" fill={P.dusk} />
       <circle cx="50" cy="50" r="48.5" fill="none" stroke={P.copper} strokeWidth="2" />
-      <FoxHead />
+      <OxHead />
     </svg>
   )
 }

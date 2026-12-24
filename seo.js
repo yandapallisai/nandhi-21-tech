@@ -69,9 +69,10 @@ function headTags() {
 }
 
 // The page's text as HTML, so it can be read before (or without) running JavaScript.
-async function renderPage() {
+async function renderPage(base) {
   const server = await createServer({
     configFile: false,
+    base,
     mode: 'production',
     logLevel: 'error',
     appType: 'custom',
@@ -90,20 +91,37 @@ async function renderPage() {
 // Search and sharing tags, robots.txt and sitemap.xml, all from src/content.js.
 export default function seo() {
   let building = false
+  let base = '/'
+
+  // The first screen's fonts and 3D code start downloading with the page, not after it.
+  const preloads = (bundle) => Object.keys(bundle).flatMap((file) => {
+    const href = base + file
+    if (/\/scene-.*\.js$/.test(file)) {
+      return { tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href }, injectTo: 'head' }
+    }
+    if (/\/(archivo-latin-wdth|instrument-serif-latin)-.*\.woff2$/.test(file)) {
+      return { tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: true, href }, injectTo: 'head' }
+    }
+    return []
+  })
+
   return {
     name: 'nandi-seo',
-    configResolved(config) { building = config.command === 'build' },
+    configResolved(config) {
+      building = config.command === 'build'
+      base = config.base
+    },
     transformIndexHtml: {
       order: 'post',
-      async handler(html) {
+      async handler(html, { bundle }) {
         if (!building) return { html, tags: headTags() }
         const colors = Object.entries(PALETTE).map(([name, color]) => `--${name}:${color}`).join(';')
-        const page = await renderPage()
+        const page = await renderPage(base)
         return {
           html: html
             .replace('<div id="root"></div>', () => `<div id="root">${page}</div>`)
             .replace('</head>', `  <style>:root{${colors}}</style>\n  </head>`),
-          tags: headTags(),
+          tags: [...headTags(), ...preloads(bundle)],
         }
       },
     },

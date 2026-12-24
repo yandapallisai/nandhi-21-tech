@@ -1,7 +1,7 @@
 import {
   BRAND, CLOSING, CONTACT_EMAIL, CONTACT_PHONE, INDUSTRIES, MORE_PROJECTS, NAV, PROJECTS, SCREENS_NOTE, SERVICES,
 } from '../content.js'
-import Fox from '../Fox.jsx'
+import Ox from '../Ox.jsx'
 import Wordmark from '../Wordmark.jsx'
 import Folder from './Folder.jsx'
 
@@ -68,7 +68,7 @@ export function Footer() {
           </p>
         )}
       </div>
-      <Wordmark><Fox /></Wordmark>
+      <Wordmark><Ox /></Wordmark>
       <div className="footer__links">
         <div>
           <h3>Site</h3>

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { PROCESS } from '../content.js'
 import { PALETTE as P } from '../palette.js'
 import { prefersStill } from '../useScroll.js'
-import FoxWorker from './FoxWorker.jsx'
+import OxWorker from './OxWorker.jsx'
 
 const { steps, jokes } = PROCESS
 const LAST = steps.length - 1
@@ -20,7 +20,7 @@ const ICONS = [
   'M34 9a9 9 0 0 1-12 11L11 35a4 4 0 0 1-6-6l15-11A9 9 0 0 1 31 6l-6 6 3 3z',
 ]
 
-// The staircase on wide and on narrow screens. `start` is the floor left free for the fox.
+// The staircase on wide and on narrow screens. `start` is the floor left free for the ox.
 const WIDE = { W: 1200, H: 520, start: 140, block: 170, base: 78, rise: 44, size: 1.05, text: 21, label: true }
 const NARROW = { W: 620, H: 500, start: 92, block: 86, base: 58, rise: 40, size: 0.86, text: 27, label: false }
 
@@ -94,7 +94,7 @@ export default function Climb({ step, take, paused, visible, onDone }) {
       })
     })
 
-    // ---- Fox ----
+    // ---- Ox ----
     const jump = clamp((t - at.hop) / (at.land - at.hop))
     const landed = t >= at.land
     const cheering = landed && t < at.end
@@ -118,7 +118,7 @@ export default function Climb({ step, take, paused, visible, onDone }) {
       if (run === 1) face = 1
     }
     const ground = floor - y
-    set('fox', { transform: `translate(${x} ${ground}) scale(${face * size} ${size}) rotate(${lean})` })
+    set('ox', { transform: `translate(${x} ${ground}) scale(${face * size} ${size}) rotate(${lean})` })
     const wag = Math.sin(t / 170) * 9
     set('tail', { transform: `rotate(${wag} -12 -8)` })
     set('head', { transform: `rotate(${dragging && !rocket ? 7 : cheering ? Math.sin(t / 150) * 4 : 0} 0 -46)` })
@@ -130,8 +130,8 @@ export default function Climb({ step, take, paused, visible, onDone }) {
     const proud = step === LAST && t > at.land + 350 && t < at.end
     show('squint', pulling)
     show('eyes', !pulling)
-    set('eyes', { transform: rocket && !landed ? 'translate(-17.5 -18) scale(1.35)' : '' })
-    set('mouth', { d: pulling ? 'M41 76q4-4 8 0t9-1' : rocket && !landed ? 'M50 74a4 5 0 1 0 .1 0' : 'M39 74q11 9 22-1' })
+    set('eyes', { transform: rocket && !landed ? 'translate(-10 -10.8) scale(1.2)' : '' })
+    set('mouth', { d: pulling ? 'M42 79q4-4 8 0t8-1' : rocket && !landed ? 'M50 76a3.5 4 0 1 0 .1 0' : 'M41 77q9 7 18-1' })
     const grip = Math.sin(t / 110) * 5
     const wave = Math.sin(t / 90) * 7
     const hands = pulling ? [[45 - grip, -31], [35 + grip, -29]]
@@ -139,10 +139,15 @@ export default function Climb({ step, take, paused, visible, onDone }) {
         : run > 0 ? [[24 - stride, -34], [-20 + stride, -30]]
           : (rocket && !landed) || jump > 0 ? [[46, -32 + wave], [-48, -70 - wave]]
             : [[26, -30], [-24, -28]]
-    set('armFront', { d: `M12-34Q${(12 + hands[0][0]) / 2} ${(hands[0][1] - 34) / 2 + 8} ${hands[0]}` })
-    set('armBack', { d: `M-12-34Q${(hands[1][0] - 12) / 2} ${(hands[1][1] - 34) / 2 + 8} ${hands[1]}` })
-    set('pawFront', { cx: hands[0][0], cy: hands[0][1] })
-    set('pawBack', { cx: hands[1][0], cy: hands[1][1] })
+    const arms = [['Front', 18, hands[0]], ['Back', -15, hands[1]]]
+    for (const [side, shoulder, [hx, hy]] of arms) {
+      const elbow = [(shoulder + hx) / 2, (hy - 42) / 2 + 8]
+      const d = `M${shoulder}-42Q${elbow} ${mix(elbow[0], hx, 0.6)} ${mix(elbow[1], hy, 0.6)}`
+      set(`sleeve${side}`, { d })
+      set(`arm${side}`, { d })
+      set(`cuff${side}`, { cx: mix(elbow[0], hx, 0.72), cy: mix(elbow[1], hy, 0.72) })
+      set(`paw${side}`, { cx: hx, cy: hy })
+    }
 
     // ---- Rope, from the front hand to the ring on the block ----
     show('rope', pulling)
@@ -279,7 +284,7 @@ export default function Climb({ step, take, paused, visible, onDone }) {
       {Array.from({ length: 21 }, (_, i) => (
         <rect key={i} data-p={`bit${i}`} x="-5" y="-3" width="10" height="6" rx="1" fill={COLORS[i % COLORS.length]} />
       ))}
-      <FoxWorker />
+      <OxWorker />
       {[0, 1, 2].map((i) => <path key={i} data-p={`sweat${i}`} d="M0-9q6 9 0 12-6-3 0-12z" fill={P.mint} />)}
       <g data-p="grapes" fill={P.haze} stroke={P.mist} strokeWidth="1.6">
         {[[-9, 9], [0, 7], [9, 9], [-5, 18], [5, 18], [0, 27]].map(([cx, cy]) => <circle key={`${cx} ${cy}`} cx={cx} cy={cy} r="6.6" />)}

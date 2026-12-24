@@ -124,6 +124,23 @@ export function createSketch(renderer) {
       beauty.setSize(width * ratio, height * ratio)
       material.uniforms.size.value.set(width, height)
     },
+    // Prepares every material at the same time, without holding up the page. Left to the first
+    // picture, they would be prepared one after another.
+    prepare(scene, camera) {
+      const sample = new THREE.Scene()
+      const box = new THREE.BoxGeometry()
+      const shadows = new THREE.MeshDepthMaterial({ side: THREE.BackSide })
+      for (const kind of [normals, shadows]) sample.add(new THREE.Mesh(box, kind), new THREE.InstancedMesh(box, kind, 1))
+      const page = new THREE.Scene()
+      page.add(new THREE.Mesh(new THREE.PlaneGeometry().deleteAttribute('normal'), material))
+      const compile = (target, what, lights = what) => {
+        renderer.setRenderTarget(target)
+        return renderer.compileAsync(what, camera, lights)
+      }
+      const all = [compile(beauty, scene), compile(shape, sample, scene), compile(null, page)]
+      renderer.setRenderTarget(null)
+      return Promise.all(all)
+    },
     // `ground` only catches shadows, so it is left out when looking for outlines.
     render(scene, camera, ground) {
       renderer.setClearColor(0x000000, 0)

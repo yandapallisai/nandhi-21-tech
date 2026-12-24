@@ -2,9 +2,8 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { PALETTE as P } from '../palette.js'
 import { buildDesk } from './desk.js'
+import { DRAW_SECONDS, OPENING, roomAcross, roomDown, shiftDown, shiftRight, sweepStart, wideness } from './framing.js'
 import { createSketch } from './sketch.js'
-
-const DRAW_SECONDS = 4.6
 
 const mix = (a, b, t) => a + (b - a) * t
 const clamp = (v) => Math.min(1, Math.max(0, v))
@@ -12,7 +11,7 @@ const smooth = (v) => { const t = clamp(v); return t * t * (3 - 2 * t) }
 
 // Scroll sections: 0 the pencil sketch, 0.5 to 1.25 it becomes the finished product,
 // 1.75 to 3 the camera moves into the laptop's screen.
-export function createScene(canvas, { reducedMotion = false } = {}) {
+export function createScene(canvas, { reducedMotion = false, startedAt = performance.now(), onReady } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -59,9 +58,8 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
   const screenAt = desk.screen.getWorldPosition(new THREE.Vector3())
   const outward = new THREE.Vector3(0, 0, 1).applyQuaternion(desk.screen.getWorldQuaternion(new THREE.Quaternion()))
   const before = (distance) => screenAt.clone().addScaledVector(outward, distance).toArray()
-  // `w` and `h` are the half-width and half-height kept in view at the look point.
   const POSES = [
-    { s: 0, eye: [3.4, 4.6, 9], look: [0.3, 0.75, 0.2], w: 2.75, h: 2.05 },
+    { s: 0, ...OPENING },
     { s: 0.5, eye: [3.1, 4.3, 9], look: [0.3, 0.75, 0.2], w: 2.75, h: 2.05 },
     { s: 1.25, eye: [0.9, 2.9, 9], look: [0.25, 1.0, 0.2], w: 2.75, h: 2.05 },
     { s: 1.75, eye: [-0.6, 2.6, 9], look: [0.15, 1.02, 0.2], w: 2.7, h: 2 },
@@ -80,6 +78,8 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
   let last = 0
   let raf = 0
   let visible = true
+  let ready = false
+  let disposed = false
   let peek = 0
   let screenDue = 0
   let shown = -1
@@ -98,21 +98,22 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
     camera.lookAt(...look)
     // Beside the text on wide screens, under it on tall ones, then centred.
     const aside = 1 - smooth((section - 0.35) / 0.7)
-    const share = mix(1, mix(0.98, 0.58, wide), aside)
+    const share = mix(1, roomAcross(wide), aside)
     const distance = camera.position.distanceTo(spot.fromArray(look))
-    const half = Math.max(mix(a.h, b.h, t) / mix(1, mix(0.5, 0.86, wide), aside),
+    const half = Math.max(mix(a.h, b.h, t) / mix(1, roomDown(wide), aside),
       mix(a.w, b.w, t) / camera.aspect / share) / distance
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(half))
-    camera.setViewOffset(width, height, -0.19 * wide * aside * width, -mix(0.13, 0.06, wide) * aside * height, width, height)
+    camera.setViewOffset(width, height, -shiftRight(wide) * aside * width, -shiftDown(wide) * aside * height, width, height)
     camera.updateMatrixWorld()
   }
 
   function render() {
-    const wide = clamp((camera.aspect - 1) / 0.45)
-    const progress = reducedMotion ? 1 : clamp((time - 0.4) / DRAW_SECONDS)
-    const start = mix(-0.05, 0.3, wide)
+    const wide = wideness(camera.aspect)
+    const progress = reducedMotion ? 1 : clamp(time / DRAW_SECONDS)
+    // The sweep starts where the drawing does, not in the empty paper beside it.
+    const start = sweepStart(wide)
     u.drawn.value = mix(start, 1.12, progress)
-    u.shaded.value = mix(start - 0.2, 1.15, reducedMotion ? 1 : clamp((time - 0.9) / (DRAW_SECONDS + 0.6)))
+    u.shaded.value = mix(start - 0.1, 1.15, reducedMotion ? 1 : clamp((time - 0.2) / (DRAW_SECONDS + 0.3)))
     u.built.value = mix(-0.15, 1.2, clamp((section - 0.5) / 0.75))
     // The drawing shimmers slightly, as if redrawn several times a second.
     u.boil.value = reducedMotion ? 0 : Math.floor(time * 5) % 13
@@ -137,7 +138,8 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
   }
 
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
+    // Follows the clock, so the drawing takes as long on a slow device as on a fast one.
+    const dt = last ? Math.min(0.2, (now - last) / 1000) : 0.016
     last = now
     if (!reducedMotion) time += dt
     const ease = reducedMotion ? 1 : 1 - Math.exp(-dt * 7)
@@ -147,8 +149,9 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
     render()
     // With reduced motion there is nothing to animate, so it draws only when asked.
     raf = visible && !reducedMotion ? requestAnimationFrame(frame) : 0
+    if (!raf) last = 0
   }
-  const wake = () => { if (visible && !raf) raf = requestAnimationFrame(frame) }
+  const wake = () => { if (ready && visible && !raf) raf = requestAnimationFrame(frame) }
 
   const resizeObserver = new ResizeObserver(() => {
     if (!canvas.clientWidth || !canvas.clientHeight) return
@@ -179,12 +182,26 @@ export function createScene(canvas, { reducedMotion = false } = {}) {
     document.documentElement.addEventListener('pointerleave', onLeave)
   }
 
+  sketch.prepare(scene, camera).then(() => {
+    if (disposed) return
+    ready = true
+    // Joins the drawing where the picture shown until now has got to.
+    time = (performance.now() - startedAt) / 1000
+    if (width > 1) {
+      section = target
+      render()
+      onReady?.()
+    }
+    wake()
+  })
+
   return {
     setSection(value) {
       target = value
       wake()
     },
     dispose() {
+      disposed = true
       visible = false
       cancelAnimationFrame(raf)
       resizeObserver.disconnect()

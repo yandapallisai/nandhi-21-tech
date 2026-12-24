@@ -4,7 +4,7 @@ import Climb from './Climb.jsx'
 
 const { steps } = PROCESS
 
-// The process as a staircase: the logo's fox drags each step into place, then climbs onto it.
+// The process as a staircase: the logo's ox drags each step into place, then climbs onto it.
 export default function Process() {
   const root = useRef(null)
   const [visible, setVisible] = useState(false)
