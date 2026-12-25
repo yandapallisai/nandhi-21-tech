@@ -21,9 +21,8 @@ export default function OxHead({ working = false }) {
       <path d="M50 29c-13 0-20 8-21 19-1 8-7 13-7 22 0 11 12 17 28 17s28-6 28-17c0-9-6-14-7-22-1-11-8-19-21-19z" fill={OX.skin} />
       <path d="M23 66c5-3 9 0 14-5h26c5 5 9 2 14 5 2 13-9 21-27 21S21 79 23 66z" fill={OX.muzzle} />
       <path d="M50 29c-13 0-20 8-21 19-1 8-7 13-7 22 0 11 12 17 28 17s28-6 28-17c0-9-6-14-7-22-1-11-8-19-21-19z" fill="none" {...line} />
-      <path d="M32 36c1-9 8-13 18-13s17 4 18 13c-5-2-8-1-11 1-1 5-4 7-8 7 2-3 1-5-1-7-5-3-11-3-16-1z" fill={OX.hair} {...line} />
-      <path d="M31 31c2-10 9-15 19-15s17 5 19 15c-12-5-26-5-38 0z" fill={OX.trim} {...line} />
-      <path d="M39 22q5-3 11-3" fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M30 41c-2-9 2-17 9-20-1-2-1-4 1-6 2 2 4 3 7 3 1-3 4-5 8-5-1 2 0 4 2 5 8 2 14 11 13 23-3-4-6-7-10-8 0 5-4 8-10 8 3-3 3-6 1-8-7-1-15 1-21 8z" fill={OX.hair} {...line} />
+      <path d="M37 27q5-5 12-4M54 22q6 2 8 6" fill="none" stroke={OX.hairShine} strokeWidth="2" strokeLinecap="round" />
       <g className="ox__face">
         <path d="M34 43q4-3 8-1M58 42q4-2 8 1" fill="none" {...line} strokeWidth="2.6" />
         <g data-p="eyes">
